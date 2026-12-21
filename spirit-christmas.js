@@ -10,10 +10,10 @@ const PRODUCTS = [
   { id: "star", name: "Golden Star", cat: "Rare", cost: 40, price: 80, block: "Block of Gold", color: [255, 215, 0] }
 ];
 const STORES = [
-  { name: "SPIRIT CHRISTMAS", x1: -22, z1: -6, x2: -8, z2: 6, wall: "Pine Wood Planks", floor: "Maple Wood Planks", roof: "Pine Wood Planks", money: 350, rep: 50, level: 1, storageLevel: 1, decor: 1, security: 0, price: 1, stock: {}, storage: {}, slots: [] },
-  { name: "North Pole Toys", x1: 8, z1: -22, x2: 22, z2: -10, wall: "Stone Bricks", floor: "Smooth Stone", roof: "Stone Bricks", money: 500, rep: 55, level: 1, storageLevel: 1, decor: 2, security: 1, price: 1.05, stock: {}, storage: {}, slots: [] },
-  { name: "Kringle and Co.", x1: 8, z1: 10, x2: 22, z2: 22, wall: "Darkstone Bricks", floor: "Smooth Stone", roof: "Darkstone Bricks", money: 420, rep: 48, level: 1, storageLevel: 1, decor: 1, security: 0, price: 0.95, stock: {}, storage: {}, slots: [] },
-  { name: "Frost and Pine", x1: -22, z1: 14, x2: -8, z2: 26, wall: "Stone Bricks", floor: "Maple Wood Planks", roof: "Stone Bricks", money: 460, rep: 52, level: 1, storageLevel: 1, decor: 2, security: 1, price: 1.1, stock: {}, storage: {}, slots: [] }
+  { name: "SPIRIT CHRISTMAS", x1: -22, z1: -6, x2: -8, z2: 6, wall: "Pine Wood Planks", floor: "Maple Wood Planks", roof: "Pine Wood Planks", money: 350, rep: 50, level: 1, storageLevel: 1, decor: 1, security: 0, price: 1, stock: {}, storage: {}, slots: [], sign: [190, 45, 55] },
+  { name: "North Pole Toys", x1: 8, z1: -22, x2: 22, z2: -10, wall: "Stone Bricks", floor: "Smooth Stone", roof: "Stone Bricks", money: 500, rep: 55, level: 1, storageLevel: 1, decor: 2, security: 1, price: 1.05, stock: {}, storage: {}, slots: [], sign: [55, 110, 220] },
+  { name: "Kringle and Co.", x1: 8, z1: 10, x2: 22, z2: 22, wall: "Darkstone Bricks", floor: "Smooth Stone", roof: "Darkstone Bricks", money: 420, rep: 48, level: 1, storageLevel: 1, decor: 1, security: 0, price: 0.95, stock: {}, storage: {}, slots: [], sign: [45, 160, 90] },
+  { name: "Frost and Pine", x1: -22, z1: 14, x2: -8, z2: 26, wall: "Stone Bricks", floor: "Maple Wood Planks", roof: "Stone Bricks", money: 460, rep: 52, level: 1, storageLevel: 1, decor: 2, security: 1, price: 1.1, stock: {}, storage: {}, slots: [], sign: [100, 180, 220] }
 ];
 for (const s of STORES) {
   for (const p of PRODUCTS) { s.stock[p.id] = 3; s.storage[p.id] = 2; }
@@ -32,222 +32,333 @@ for (const s of STORES) {
 const DAY_MS = 180000, NIGHT_MS = 60000, TOTAL_DAYS = 7;
 const W = { day: 1, phase: "day", t: 0, introShown: false, ended: false, grinchNext: 0, grinchWarning: false, grinchWarnEnd: 0, krampusWarning: false, krampusWarnEnd: 0, krampusNextDay: 2 };
 const PS = {};
-const PROPS = [], ENT = [], ORDERS = [], CRATES = [], VEHICLES = [];
+const PROPS = [], ENT = [], ORDERS = [], CRATES = [], VEHICLES = [], SIGNS = [];
 let orderSeq = 0;
 const GIFTS = [{ name: "Mia", cost: 120, wrap: 10, bought: false }, { name: "Leo", cost: 150, wrap: 10, bought: false }];
-const BED = [-10, 2, 4];
+const BED = [-10, 2, 4], SPAWN = [0, 3, 4];
+const HEADS = ["chef", "farmer", "farmer_gill", "general", "painter_spencer", "piggy_banker", "portal_mage", "trader", "trader_blue", "wizard", "head_1_0", "head_2_1", "head_3_2", "head_4_3", "head_5_4", "head_6_0", "head_7_2", "head_8_1", "head_9_3"];
+const BODIES = ["body_0_0", "body_0_3", "body_1_1", "body_1_5", "body_2_0", "body_2_4", "body_3_1", "body_3_6", "body_4_2", "body_4_7", "body_5_3", "body_5_6", "body_6_1", "body_6_5"];
+const LEGS = ["legs_0_0", "legs_0_2", "legs_0_4", "legs_1_1", "legs_1_3", "legs_2_0", "legs_2_2", "legs_2_4"];
+const SHOES = ["shoes_0_0", "shoes_0_2", "shoes_1_0", "shoes_1_2", "shoes_2_0", "shoes_2_2"];
+const COLOURS = ["red", "green", "blue", "pink", "yellow", "purple", "orange", "cyan"];
+const HATS = [[220,40,50],[40,170,90],[50,100,220],[240,150,180],[255,215,0],[160,80,200],[240,130,40],[100,220,240]];
 function T(head, body, legs, shoes) { return { head, body, legs, shoes }; }
+function look(i) { return T(HEADS[i % HEADS.length], BODIES[(i * 3) % BODIES.length], LEGS[(i * 5) % LEGS.length], SHOES[(i * 7) % SHOES.length]); }
+let npcSeq = 0;
+function makeNPC(name, role, x, z, extra) {
+  const i = npcSeq++;
+  const n = { name, role, x, y: 2, z, home: [x, z], speed: 1.8 + (i % 5) * 0.18, active: true, phase: (i % 8) * 0.63, size: 0.92 + (i % 4) * 0.06, textures: look(i), colour: COLOURS[i % COLOURS.length] };
+  if (extra) Object.assign(n, extra);
+  if (i % 3 === 0) n.hat = HATS[i % HATS.length];
+  if (i % 4 === 0) n.scarf = HATS[(i + 2) % HATS.length];
+  return n;
+}
 const NPCS = [
-  { name: "Nora", role: "customer", x: 0, y: 2, z: 4, home: [0, 4], speed: 2.2, budget: 80, pref: "Drinks", colour: "pink", textures: T("chef", "body_1_0", "legs_0_0", "shoes_0_0"), hat: [220, 40, 50] },
-  { name: "Pip", role: "customer", x: 2, y: 2, z: -4, home: [2, -4], speed: 2.5, budget: 100, pref: "Toys", colour: "green", textures: T("farmer", "body_2_1", "legs_1_1", "shoes_1_0"), scarf: [40, 170, 90] },
-  { name: "Tilda", role: "customer", x: -2, y: 2, z: 4, home: [-2, 4], speed: 2.1, budget: 120, pref: "Decorations", colour: "blue", textures: T("painter_spencer", "body_3_2", "legs_2_2", "shoes_2_1"), hat: [50, 100, 220] },
-  { name: "Klaus", role: "owner", store: 1, x: 15, y: 2, z: -16, home: [15, -16], speed: 2.2, textures: T("trader_blue", "body_1_0", "legs_0_1", "shoes_0_0"), colour: "blue", scarf: [220, 40, 50] },
-  { name: "Hilda", role: "owner", store: 2, x: 15, y: 2, z: 16, home: [15, 16], speed: 2, textures: T("chef", "body_2_4", "legs_1_2", "shoes_1_1"), colour: "green", hat: [40, 170, 90] },
-  { name: "Sven", role: "owner", store: 3, x: -15, y: 2, z: 20, home: [-15, 20], speed: 2.4, textures: T("general", "body_3_1", "legs_2_0", "shoes_2_0"), colour: "red", scarf: [50, 100, 220] },
-  { name: "Bruno", role: "delivery", x: -36, y: 2, z: 34, home: [-36, 34], speed: 2.8, textures: T("farmer_gill", "body_0_2", "legs_0_0", "shoes_0_1"), route: [[-36, 34, "warehouse"], [-15, 8, "store"], [-36, 34, "warehouse"]], routeIndex: 0 },
-  { name: "Elsa", role: "delivery", x: -3, y: 2, z: 32, home: [-3, 32], speed: 2.6, textures: T("trader", "body_4_1", "legs_1_0", "shoes_1_0"), route: [[-3, 32, "station"], [0, -12, "market"], [-3, 32, "station"]], routeIndex: 0 },
-  { name: "Bram", role: "resident", x: -4, y: 2, z: 0, home: [-4, 0], speed: 1.8, textures: T("general", "body_5_2", "legs_2_1", "shoes_2_0"), route: [[-4, 0, "plaza"], [0, -12, "market"], [6, 6, "plaza"]], routeIndex: 0 },
-  { name: "Nell", role: "resident", x: 0, y: 2, z: -12, home: [0, -12], speed: 2, textures: T("farmer", "body_2_6", "legs_1_1", "shoes_1_0"), route: [[0, -12, "market"], [0, 4, "plaza"], [15, 22, "plaza"]], routeIndex: 0 },
-  { name: "Toby", role: "resident", x: 4, y: 2, z: 0, home: [4, 0], speed: 2.2, textures: T("painter_spencer", "body_1_7", "legs_0_2", "shoes_0_0"), route: [[4, 0, "plaza"], [32, 4, "lake"], [30, -27, "home"]], routeIndex: 0 },
-  { name: "Rook", role: "guard", x: -15, y: 2, z: 8, home: [-15, 8], speed: 2.8, textures: T("monster_hunter_lorenzo", "body_6_2", "legs_2_2", "shoes_2_1"), route: [[-15, 8, "patrol"], [-15, 0, "patrol"], [0, 4, "patrol"]], routeIndex: 0, colour: "blue" },
-  { name: "Ada", role: "guard", x: 6, y: 2, z: 6, home: [6, 6], speed: 2.7, textures: T("trader_blue", "body_2_2", "legs_1_0", "shoes_1_1"), route: [[6, 6, "patrol"], [0, -12, "patrol"], [6, -6, "patrol"]], routeIndex: 0, colour: "red" },
-  { name: "Mia", role: "child", child: 0, x: 30, y: 2, z: -27, home: [30, -27], speed: 1.5, textures: T("painter_spencer", "body_5_5", "legs_0_0", "shoes_0_0"), colour: "pink", hat: [240, 150, 180] },
-  { name: "Leo", role: "child", child: 1, x: 33, y: 2, z: -27, home: [33, -27], speed: 1.6, textures: T("chef", "body_1_3", "legs_1_0", "shoes_1_0"), colour: "blue", scarf: [50, 100, 220] },
-  { name: "Market Keeper", role: "market", x: 2, y: 2, z: -14, home: [2, -14], speed: 0, textures: T("piggy_banker", "body_3_0", "legs_0_0", "shoes_0_0"), colour: "yellow" },
-  { name: "The Grinch", role: "grinch", active: false, x: -26, y: 2, z: -20, home: [-26, -20], speed: 4.2, size: 1.1, textures: T("portal_mage", "body_4_4", "legs_2_2", "shoes_2_0"), colour: "green" },
-  { name: "Krampus", role: "krampus", active: false, x: -36, y: 2, z: -34, home: [-36, -34], speed: 4.4, size: 1.4, textures: T("monster_hunter_lorenzo", "body_6_6", "legs_2_4", "shoes_2_2"), colour: "red" }
+  makeNPC("Nora", "customer", 0, 4, { budget: 80, pref: "Drinks" }),
+  makeNPC("Pip", "customer", 2, -4, { budget: 100, pref: "Toys" }),
+  makeNPC("Tilda", "customer", -2, 4, { budget: 120, pref: "Decorations" }),
+  makeNPC("Klaus", "owner", 15, -16, { store: 1 }),
+  makeNPC("Hilda", "owner", 15, 16, { store: 2 }),
+  makeNPC("Sven", "owner", -15, 20, { store: 3 }),
+  makeNPC("Bruno", "delivery", -36, 34, { speed: 2.8, route: [[-36,34,"warehouse"],[-15,8,"store"],[ -36,34,"warehouse"]], routeIndex: 0 }),
+  makeNPC("Elsa", "delivery", -3, 32, { speed: 2.6, route: [[-3,32,"station"],[0,-12,"market"],[-3,32,"station"]], routeIndex: 0 }),
+  makeNPC("Bram", "resident", -4, 0, { speed: 1.8, route: [[-4,0,"plaza"],[0,-12,"market"],[6,6,"plaza"]], routeIndex: 0 }),
+  makeNPC("Nell", "resident", 0, -12, { speed: 2, route: [[0,-12,"market"],[0,4,"plaza"],[15,22,"plaza"]], routeIndex: 0 }),
+  makeNPC("Toby", "resident", 4, 0, { speed: 2.2, route: [[4,0,"plaza"],[32,4,"lake"],[30,-27,"home"]], routeIndex: 0 }),
+  makeNPC("Rook", "guard", -15, 8, { speed: 2.8, route: [[-15,8,"patrol"],[-15,0,"patrol"],[0,4,"patrol"]], routeIndex: 0 }),
+  makeNPC("Ada", "guard", 6, 6, { speed: 2.7, route: [[6,6,"patrol"],[0,-12,"patrol"],[6,-6,"patrol"]], routeIndex: 0 }),
+  makeNPC("Mia", "child", 30, -27, { child: 0, speed: 1.5, size: 0.82 }),
+  makeNPC("Leo", "child", 33, -27, { child: 1, speed: 1.6, size: 0.86 }),
+  makeNPC("Market Keeper", "market", 2, -14, { speed: 0 }),
+  makeNPC("The Grinch", "grinch", -26, -20, { active: false, size: 1.15, speed: 4.2, textures: T("portal_mage","body_4_4","legs_2_2","shoes_2_0"), colour: "green" }),
+  makeNPC("Krampus", "krampus", -36, -34, { active: false, size: 1.4, speed: 4.4, textures: T("monster_hunter_lorenzo","body_6_6","legs_2_4","shoes_2_2"), colour: "red" })
 ];
-for (const n of NPCS) { if (n.active === undefined) n.active = true; if (n.phase === undefined) n.phase = Math.random() * 6; }
+const TOWN_ROUTES = [
+  [[0,4,"plaza"],[0,-12,"market"],[15,22,"plaza"]],
+  [[22,0,"lake"],[36,0,"bridge"],[36,12,"lake"],[22,0,"lake"]],
+  [[0,28,"station"],[0,34,"tracks"],[-36,34,"warehouse"],[-36,28,"warehouse"],[0,28,"station"]],
+  [[0,-12,"market"],[15,-12,"road"],[15,-24,"road"],[33,-24,"house"],[33,-27,"home"]],
+  [[0,-12,"market"],[-15,-12,"road"],[-15,-24,"road"],[-33,-24,"house"],[-33,-27,"home"]],
+  [[0,4,"plaza"],[15,22,"store"],[33,24,"keep"],[33,26,"keep"]],
+  [[0,-12,"market"],[0,-28,"mountain"],[0,-38,"cave"],[0,-28,"mountain"]],
+  [[0,4,"plaza"],[-6,-12,"toys"],[0,-12,"market"],[6,6,"plaza"]],
+  [[0,4,"plaza"],[15,22,"decorations"],[0,4,"plaza"],[-15,20,"store"]],
+  [[22,0,"lake"],[36,0,"bridge"],[36,-8,"lake"],[22,0,"lake"]],
+  [[-30,-20,"forest"],[-38,-16,"forest"],[-42,-10,"forest"],[-30,-20,"forest"]],
+  [[-4,0,"plaza"],[4,0,"plaza"],[0,-12,"market"],[0,4,"plaza"]]
+];
+const EXTRA_NAMES = ["Astrid","Bold","Clara","Dmitri","Elena","Finn","Greta","Hugo","Ingrid","Jasper","Kira","Lars","Maja","Nils","Olga","Petr","Quinn","Runa","Sten","Tove","Ulf","Vera","Wren","Yara","Zane","Asta","Birch","Cato"];
+const PREFS = ["Drinks","Food","Toys","Plushies","Decorations","Gifts","Rare"];
+for (let i = 0; i < EXTRA_NAMES.length; i++) {
+  const role = i < 10 ? "customer" : i < 22 ? "resident" : i < 26 ? "guard" : "delivery";
+  const r = TOWN_ROUTES[i % TOWN_ROUTES.length], x = r[0][0] + (i % 3) - 1, z = r[0][1] + (i % 2 ? 1 : -1);
+  const extra = { speed: 1.7 + (i % 5) * 0.2, route: role == "customer" ? undefined : r, routeIndex: 0 };
+  if (role == "customer") { extra.budget = 60 + (i % 6) * 20; extra.pref = PREFS[i % PREFS.length]; }
+  NPCS.push(makeNPC(EXTRA_NAMES[i], role, x, z, extra));
+}
+const WALK_ANIMATION = { animationDurationMs: 700, loop: true, nodeAnimations: {
+  ArmRightMesh: { timeline: [{ timeFraction: 0, rotation: [0.55,0,0] }, { timeFraction: 0.5, rotation: [-0.55,0,0] }, { timeFraction: 1, rotation: [0.55,0,0] }] },
+  ArmLeftMesh: { timeline: [{ timeFraction: 0, rotation: [-0.55,0,0] }, { timeFraction: 0.5, rotation: [0.55,0,0] }, { timeFraction: 1, rotation: [-0.55,0,0] }] },
+  LegRightMesh: { timeline: [{ timeFraction: 0, rotation: [-0.45,0,0] }, { timeFraction: 0.5, rotation: [0.45,0,0] }, { timeFraction: 1, rotation: [-0.45,0,0] }] },
+  LegLeftMesh: { timeline: [{ timeFraction: 0, rotation: [0.45,0,0] }, { timeFraction: 0.5, rotation: [-0.45,0,0] }, { timeFraction: 1, rotation: [0.45,0,0] }] }
+} };
+const IDLE_ANIMATION = { animationDurationMs: 2400, loop: true, nodeAnimations: {
+  HeadMesh: { timeline: [{ timeFraction: 0, rotation: [0,0,0] }, { timeFraction: 0.5, rotation: [0,0.35,0] }, { timeFraction: 1, rotation: [0,0,0] }] },
+  TorsoNode: { timeline: [{ timeFraction: 0, position: [0,0,0] }, { timeFraction: 0.5, position: [0,0.04,0] }, { timeFraction: 1, position: [0,0,0] }] }
+} };
 function P(id) { return PS[id] || (PS[id] = { menu: null, sayUntil: 0, lastAct: 0, intro: null }); }
 function player() { const ids = api.getPlayerIds(); return ids.length ? ids[0] : null; }
-function B(x1, y1, z1, x2, y2, z2, b) { for (let x = x1; x <= x2; x++) for (let y = y1; y <= y2; y++) for (let z = z1; z <= z2; z++) api.setBlock(x, y, z, b); }
+function R(x1, y1, z1, x2, y2, z2, b) { api.setBlockRect([x1,y1,z1],[x2,y2,z2],b); }
+function B(x1, y1, z1, x2, y2, z2, b) { R(x1,y1,z1,x2,y2,z2,b); }
 function msg(id, text, color) { if (id) api.sendMessage(id, text, { color: color || "white" }); }
 function broadcast(text, color) { api.broadcastMessage(text, { color: color || "white" }); }
-function burst(pos, preset) { api.playParticleEffect({ presetId: preset, pos1: pos, pos2: [pos[0] + 1, pos[1] + 1, pos[2] + 1] }); }
+function burst(pos, preset) { api.playParticleEffect({ presetId: preset, pos1: pos, pos2: [pos[0]+1,pos[1]+1,pos[2]+1] }); }
 function sfx(pos, name, vol) { api.broadcastSound(name, vol || 0.8, 1, { playerIdOrPos: pos, maxHearDist: 45 }); }
 function say(id, name, line) { if (!id) return; P(id).sayUntil = api.now() + 6500; api.setClientOption(id, "dialogue", { line, speakerName: name, voice: "regular" }); api.playSound(id, "uiClick", 0.5, 1); }
 function capacity(s) { return Math.min(5, 2 + s.level); }
-function shelfTotal(s) { return PRODUCTS.reduce((a, p) => a + s.stock[p.id], 0); }
-function storageTotal(s) { return PRODUCTS.reduce((a, p) => a + s.storage[p.id], 0); }
+function shelfTotal(s) { return PRODUCTS.reduce((a,p) => a + s.stock[p.id], 0); }
+function storageTotal(s) { return PRODUCTS.reduce((a,p) => a + s.storage[p.id], 0); }
 function refreshProduct(s, p) {
   const id = PRODUCTS[p].id, cap = capacity(s);
-  for (let i = 0; i < 5; i++) { const q = s.slots[p][i]; api.setBlock(q[0], q[1], q[2], i < Math.min(s.stock[id], cap) ? PRODUCTS[p].block : "Air"); }
+  for (let i = 0; i < 5; i++) { const q = s.slots[p][i]; api.setBlock(q[0],q[1],q[2],i < Math.min(s.stock[id],cap) ? PRODUCTS[p].block : "Air"); }
 }
-function refreshStore(s) { for (let p = 0; p < PRODUCTS.length; p++) refreshProduct(s, p); }
-function path(x, z) {
-  if (Math.abs(x) <= 2 || Math.abs(z) <= 2) return true;
-  if (Math.abs(x) <= 8 && Math.abs(z) <= 8) return true;
-  if (z >= 5 && z <= 7 && x >= -15 && x <= 0) return true;
-  if (z >= -11 && z <= -9 && x >= 0 && x <= 15) return true;
-  if (z >= 21 && z <= 23 && x >= 0 && x <= 15) return true;
-  if (z >= 25 && z <= 27 && x >= -15 && x <= 0) return true;
-  if (z >= 32 && z <= 36 && x >= -44 && x <= 44) return true;
-  return false;
-}
-function ground(x, z) {
-  if (x >= 28 && x <= 44 && z >= -8 && z <= 12) return ((x + z) % 4 == 0) ? "Water" : "Ice";
-  if (path(x, z)) return "Packed Snow";
-  return "Snow";
-}
+function refreshStore(s) { for (let p = 0; p < PRODUCTS.length; p++) refreshProduct(s,p); }
+const ROAD_RECTS = [
+  [-2,-40,2,40],[-44,-2,44,2],[-15,5,0,7],[0,-11,15,-9],[0,21,15,23],[-15,25,0,27],
+  [-44,25,-15,27],[15,-27,33,-25],[-38,-27,-15,-25],[15,25,33,27],[22,0,28,2],[36,-10,38,14],
+  [-2,-40,2,-28],[-39,-30,-20,-28],[28,14,38,16],[-42,10,-32,12],[-42,22,-32,27]
+];
+function path(x, z) { for (const r of ROAD_RECTS) if (x >= r[0] && x <= r[2] && z >= r[1] && z <= r[3]) return true; return false; }
+function lake(x, z) { return x >= 28 && x <= 44 && z >= -8 && z <= 12; }
+function ground(x, z) { if (lake(x,z)) return (x + z) % 4 == 0 ? "Water" : "Ice"; if (path(x,z)) return "Packed Snow"; return "Snow"; }
 const J = [];
 function job(x1, z1, x2, z2, fn) { J.push({ x1, z1, x2, z2, fn }); }
-for (let x = -48; x < 48; x += 16) for (let z = -48; z < 48; z += 16) job(x, z, x + 15, z + 15, () => {
-  for (let i = x; i <= x + 15; i++) for (let k = z; k <= z + 15; k++) { api.setBlock(i, 0, k, "Stone"); api.setBlock(i, 1, k, ground(i, k)); }
+for (let x = -48; x < 48; x += 16) for (let z = -48; z < 48; z += 16) job(x,z,x+15,z+15,() => {
+  R(x,0,z,x+15,0,z+15,"Stone"); R(x,1,z,x+15,1,z+15,"Snow");
+  for (let i = x; i <= x+15; i++) for (let k = z; k <= z+15; k++) { const g = ground(i,k); if (g != "Snow") api.setBlock(i,1,k,g); }
 });
-function house(x1, z1, x2, z2, wall, floor, roof, door) {
-  for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) api.setBlock(x, 1, z, floor);
-  const mx = Math.round((x1 + x2) / 2), mz = Math.round((z1 + z2) / 2);
-  for (let y = 2; y <= 5; y++) for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) {
-    if (x != x1 && x != x2 && z != z1 && z != z2) continue;
-    const dc = (door == "E" && x == x2 && z == mz) || (door == "W" && x == x1 && z == mz) || (door == "N" && z == z1 && x == mx) || (door == "S" && z == z2 && x == mx);
-    if (dc && y <= 3) { api.setBlock(x, y, z, "Air"); continue; }
-    api.setBlock(x, y, z, (y == 3 || y == 4) && ((x * 7 + z * 13) % 5 == 0) ? "Glass" : wall);
-  }
-  for (let x = x1 - 1; x <= x2 + 1; x++) for (let z = z1 - 1; z <= z2 + 1; z++) {
-    if (x >= x1 && x <= x2 && z >= z1 && z <= z2) api.setBlock(x, 6, z, roof);
-    api.setBlock(x, 7, z, "Snow");
+function wallRing(x1, y1, z1, x2, y2, z2, b) {
+  for (let y = y1; y <= y2; y++) {
+    R(x1,y,z1,x2,y,z1,b); R(x1,y,z2,x2,y,z2,b); R(x1,y,z1,x1,y,z2,b); R(x2,y,z1,x2,y,z2,b);
   }
 }
+function shell(x1, z1, x2, z2, wall, floor, roof, door, height, trim) {
+  const h = height || 4, mx = Math.round((x1+x2)/2), mz = Math.round((z1+z2)/2), wide = x2-x1 > 8 ? 2 : 1;
+  R(x1,1,z1,x2,1,z2,floor); wallRing(x1,2,z1,x2,h+1,z2,wall);
+  if (trim) for (const x of [x1,x2]) for (const z of [z1,z2]) R(x,2,z,x,h+1,z,trim);
+  for (let x = x1+2; x <= x2-2; x += 3) { api.setBlock(x,3,z1,"Glass"); api.setBlock(x,3,z2,"Glass"); }
+  for (let z = z1+2; z <= z2-2; z += 3) { api.setBlock(x1,3,z,"Glass"); api.setBlock(x2,3,z,"Glass"); }
+  for (let y = 2; y <= 3; y++) for (let d = 0; d < wide; d++) {
+    let x = mx + d, z = mz;
+    if (door == "S") z = z2; else if (door == "N") z = z1; else if (door == "E") { x = x2; z = mz + d; } else { x = x1; z = mz + d; }
+    api.setBlock(x,y,z,"Air");
+  }
+  R(x1-1,h+2,z1-1,x2+1,h+2,z2+1,roof); R(x1-2,h+3,z1-2,x2+2,h+3,z2+2,roof); R(x1-2,h+4,z1-2,x2+2,h+4,z2+2,"Snow");
+  if (h >= 6) {
+    R(x1+1,4,z1+1,x2-1,4,z2-1,floor);
+    for (let y = 2; y <= h+1; y++) api.setBlock(x1+2,y,z1+2,"Maple Ladder");
+  }
+}
+function furnish(x1, z1, x2, z2, accent) {
+  api.setBlock(x1+2,2,z2-2,"White Bed"); api.setBlock(x2-2,2,z1+2,"Chest"); api.setBlock(x1+2,2,z1+2,"Bookshelf"); api.setBlock(x2-2,2,z2-2,"Furnace");
+  R(x1+3,2,z1+3,x1+5,2,z1+3,"Maple Wood Planks"); api.setBlock(x1+4,3,z1+3,"Lantern"); R(x1+3,2,z2-3,x1+5,2,z2-3,accent || "Red Wool"); api.setBlock(x2-3,2,z1+3,"Glow Lamp");
+}
+function house(x1, z1, x2, z2, wall, floor, roof, door, accent) { shell(x1,z1,x2,z2,wall,floor,roof,door,4,"Pine Wood Planks"); furnish(x1,z1,x2,z2,accent); }
 function buildStore(s) {
-  house(s.x1, s.z1, s.x2, s.z2, s.wall, s.floor, s.roof, "S");
+  shell(s.x1,s.z1,s.x2,s.z2,s.wall,s.floor,s.roof,"S",4,"Pine Wood Planks");
   for (let p = 0; p < PRODUCTS.length; p++) {
     const q = s.slots[p][0], x = q[0], z = q[2];
-    for (let y = 2; y <= 5; y++) { api.setBlock(x - 1, y, z, "Pine Wood Planks"); api.setBlock(x + 2, y, z, "Pine Wood Planks"); }
-    refreshProduct(s, p);
+    R(x-1,2,z,x-1,5,z,"Pine Wood Planks"); R(x+2,2,z,x+2,5,z,"Pine Wood Planks"); R(x,2,z,x+1,2,z,"Maple Wood Planks");
+    refreshProduct(s,p);
   }
-  api.setBlock(s.counter[0], 2, s.counter[2], "Stone Enchanting Table");
-  api.setBlock(s.fire[0], 2, s.fire[2], "Compressed Messy Stone");
-  api.setBlock(s.fire[0], 3, s.fire[2], "Glow Lamp");
-  api.setBlock(s.x2 - 2, 2, s.z1 + 2, "Chest");
-  api.setBlock(s.door[0] - 1, 2, s.door[2], "Red Wool");
-  api.setBlock(s.door[0] + 1, 2, s.door[2], "Green Wool");
-  if (s === STORES[0]) api.setBlock(BED[0], BED[1], BED[2], "White Bed");
+  api.setBlock(s.counter[0],2,s.counter[2],"Stone Enchanting Table"); api.setBlock(s.fire[0],2,s.fire[2],"Compressed Messy Stone"); api.setBlock(s.fire[0],3,s.fire[2],"Glow Lamp"); api.setBlock(s.x2-2,2,s.z1+2,"Chest");
+  api.setBlock(s.door[0]-1,2,s.door[2],"Red Wool"); api.setBlock(s.door[0]+1,2,s.door[2],"Green Wool");
+  for (let x = s.x1+1; x < s.x2; x += 2) api.setBlock(x,4,s.z2,x % 4 == 0 ? "Red Wool" : "Green Wool");
+  for (const q of [[s.x1+1,s.z1+1],[s.x2-1,s.z1+1],[s.x1+1,s.z2-1],[s.x2-1,s.z2-1]]) api.setBlock(q[0],5,q[1],"Glow Lamp");
+  if (s === STORES[0]) api.setBlock(BED[0],BED[1],BED[2],"White Bed");
 }
-for (const s of STORES) job(s.x1 - 1, s.z1 - 1, s.x2 + 1, s.z2 + 1, () => buildStore(s));
-job(-8, -8, 8, 8, () => {
-  for (let y = 2; y <= 8; y++) api.setBlock(0, y, 0, "Pine Log");
-  for (let y = 6; y <= 9; y++) { const r = y == 9 ? 0 : 2; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (dx != 0 || dz != 0 || y > 8) api.setBlock(dx, y, dz, "Pine Leaves"); }
-  for (const q of [[2,5,0],[-2,6,1],[1,7,-2],[-1,8,2],[2,8,0]]) api.setBlock(q[0], q[1], q[2], q[1] % 2 ? "Red Wool" : "Block of Gold");
-  api.setBlock(0, 10, 0, "Lantern");
-  for (const s of [[7,7],[-7,-7]]) { const x = s[0], z = s[1]; api.setBlock(x, 2, z, "Snow"); api.setBlock(x, 3, z, "Snow"); api.setBlock(x, 4, z, "Carved Pumpkin"); api.setBlock(x - 1, 3, z, "Pine Log"); api.setBlock(x + 1, 3, z, "Pine Log"); }
-  api.setBlock(-5, 2, 0, "Maple Wood Planks"); api.setBlock(5, 2, 0, "Maple Wood Planks");
-  api.setBlock(-3, 2, 3, "Standing Noticeboard");
-});
-job(-5, -17, 5, -10, () => {
-  for (let x = -4; x <= 4; x += 4) { api.setBlock(x, 2, -14, "Pine Wood Planks"); api.setBlock(x, 3, -14, PRODUCTS[(x + 4) % PRODUCTS.length].block); api.setBlock(x, 2, -11, "Lantern"); }
-  api.setBlock(0, 2, -16, "Standing Noticeboard");
-});
-job(-6, 29, 6, 33, () => { house(-6, 29, 6, 33, "Stone Bricks", "Smooth Stone", "Stone Bricks", "S"); api.setBlock(4, 2, 32, "Chest"); });
-for (let x = -44; x < 44; x += 16) job(x, 33, x + 15, 37, () => { for (let i = x; i <= x + 15; i++) { api.setBlock(i, 1, 34, "Stone"); api.setBlock(i, 1, 36, "Stone"); if (i % 2 == 0) { api.setBlock(i, 1, 34, "Maple Wood Planks"); api.setBlock(i, 1, 36, "Maple Wood Planks"); } } });
-job(-44, 28, -30, 40, () => { house(-44, 28, -30, 40, "Darkstone Bricks", "Smooth Stone", "Darkstone Bricks", "E"); for (const q of [[-42,2,30],[-40,2,32],[-42,2,36],[-38,2,38]]) api.setBlock(q[0], q[1], q[2], "Chest"); });
-for (const h of [[28,-32,38,-22],[-38,-32,-28,-22],[28,28,38,38]]) job(h[0], h[1], h[2], h[3], () => { house(h[0], h[1], h[2], h[3], "Pine Wood Planks", "Maple Wood Planks", "Pine Wood Planks", "S"); api.setBlock(h[0] + 2, 2, h[3] - 2, "White Bed"); api.setBlock(h[2] - 2, 2, h[1] + 2, "Chest"); });
-job(-44, -38, -34, -28, () => { for (let y = 2; y <= 5; y++) { api.setBlock(-44, y, -38, "Darkstone Bricks"); api.setBlock(-34, y, -38, "Darkstone Bricks"); api.setBlock(-44, y, -28, "Darkstone Bricks"); } api.setBlock(-39, 2, -33, "Loot Chest"); api.setBlock(-38, 2, -32, "Carved Pumpkin"); api.setBlock(-36, 2, -30, "Torch"); });
-job(-20, -48, 20, -40, () => { for (let x = -20; x <= 20; x++) for (let z = -48; z <= -40; z++) { const h = 4 + Math.abs(x % 7); B(x, 1, z, x, h, z, "Diorite"); api.setBlock(x, h + 1, z, "Snow"); } B(-2, 1, -40, 2, 3, -40, "Air"); });
+function stall(x, z, c) {
+  R(x-2,1,z-1,x+2,1,z+1,"Maple Wood Planks");
+  for (const dx of [-2,2]) for (const dz of [-1,1]) R(x+dx,2,z+dz,x+dx,4,z+dz,"Pine Wood Planks");
+  for (let dx = -2; dx <= 2; dx++) { api.setBlock(x+dx,5,z-1,c); api.setBlock(x+dx,5,z+1,dx % 2 ? "Snow" : c); }
+  R(x-1,2,z,x+1,3,z,"Maple Wood Planks"); api.setBlock(x,4,z,"Lantern"); api.setBlock(x-1,4,z,PRODUCTS[(x+20) % PRODUCTS.length].block); api.setBlock(x+1,4,z,PRODUCTS[(x+23) % PRODUCTS.length].block);
+}
+function lamp(x, z) { R(x,2,z,x,3,z,"Pine Log"); api.setBlock(x,4,z,"Lantern"); }
+function snowman(x, z) { api.setBlock(x,2,z,"Snow"); api.setBlock(x,3,z,"Snow"); api.setBlock(x,4,z,"Carved Pumpkin"); api.setBlock(x-1,3,z,"Pine Log"); api.setBlock(x+1,3,z,"Pine Log"); api.setBlock(x,3,z+1,"Red Wool"); }
 function pine(x, z, i) {
   const th = 4 + i % 3;
-  for (let y = 2; y <= th + 1; y++) api.setBlock(x, y, z, "Pine Log");
-  for (let y = th - 1; y <= th + 1; y++) { const r = y == th + 1 ? 0 : 1; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (dx == 0 && dz == 0 && y <= th) continue; api.setBlock(x + dx, y, z + dz, "Pine Leaves"); } }
-  api.setBlock(x, th + 2, z, "Pine Leaves");
+  for (let y = 2; y <= th+1; y++) api.setBlock(x,y,z,"Pine Log");
+  for (let y = th-1; y <= th+1; y++) { const r = y == th+1 ? 0 : 1; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) { if (dx == 0 && dz == 0 && y <= th) continue; api.setBlock(x+dx,y,z+dz,"Pine Leaves"); } }
+  api.setBlock(x,th+2,z,"Snow");
 }
-const PINES = [[-30,-20],[-36,-16],[-42,-10],[-30,-4],[-38,4],[-30,12],[-42,18],[-34,24],[-26,-28],[-18,-34],[26,-28],[38,-18],[40,20],[26,24]];
-for (let i = 0; i < PINES.length; i++) { const p = PINES[i]; job(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2, () => pine(p[0], p[1], i)); }
-for (const p of [[10,2],[-6,2],[2,12],[-6,-12],[2,-20],[-6,16],[12,28],[-12,28]]) job(p[0], p[1], p[0], p[1], () => { api.setBlock(p[0], 2, p[1], "Pine Log"); api.setBlock(p[0], 3, p[1], "Pine Log"); api.setBlock(p[0], 4, p[1], "Lantern"); });
+function bridge(x, z1, z2) {
+  R(x-2,2,z1,x+2,2,z2,"Maple Wood Planks");
+  for (let z = z1; z <= z2; z++) { api.setBlock(x-2,3,z,"Pine Wood Planks"); api.setBlock(x+2,3,z,"Pine Wood Planks"); }
+  for (let z = z1; z <= z2; z += 4) { R(x-2,1,z,x-2,1,z,"Stone"); R(x+2,1,z,x+2,1,z,"Stone"); lamp(x-2,z); lamp(x+2,z); }
+}
+function tower(x1, z1, x2, z2) {
+  shell(x1,z1,x2,z2,"Darkstone Bricks","Smooth Stone","Stone Bricks","S",8,"Ice Bricks");
+  R(x1+1,7,z1+1,x2-1,7,z2-1,"Maple Wood Planks");
+  for (let y = 2; y <= 9; y++) api.setBlock(x1+2,y,z1+2,"Maple Ladder");
+  for (const y of [6,8]) { api.setBlock(Math.round((x1+x2)/2),y,z2,"Block of Gold"); api.setBlock(Math.round((x1+x2)/2),y,z1,"Lantern"); }
+  api.setBlock(Math.round((x1+x2)/2),9,z2,"Lantern");
+  api.setBlock(x1+3,2,z1+2,"Bookshelf"); api.setBlock(x2-3,2,z2-3,"Chest"); api.setBlock(x1+3,5,z1+2,"Bookshelf"); api.setBlock(x2-3,5,z2-3,"Glow Lamp");
+}
+function station() {
+  shell(-6,29,6,33,"Stone Bricks","Smooth Stone","Darkstone Bricks","S",4,"Pine Wood Planks");
+  R(-4,2,30,-2,2,30,"Maple Wood Planks"); R(2,2,30,4,2,30,"Maple Wood Planks"); api.setBlock(-3,3,30,"Lantern"); api.setBlock(3,3,30,"Lantern"); api.setBlock(4,2,31,"Standing Noticeboard");
+  R(-12,1,34,12,1,37,"Packed Snow"); R(-44,1,34,44,1,34,"Stone"); R(-44,1,36,44,1,36,"Stone");
+  for (let x = -44; x <= 44; x += 2) { api.setBlock(x,1,34,"Maple Wood Planks"); api.setBlock(x,1,36,"Maple Wood Planks"); }
+  for (const x of [-10,-5,5,10]) lamp(x,38); for (const x of [-3,3]) { api.setBlock(x,2,37,"Maple Wood Planks"); api.setBlock(x,3,37,"Pine Wood Planks"); }
+  api.setBlock(4,2,32,"Chest"); api.setBlock(-4,2,32,"Loot Chest");
+}
+function warehouse() {
+  shell(-44,28,-30,40,"Darkstone Bricks","Smooth Stone","Darkstone Bricks","E",5,"Stone Bricks");
+  for (const x of [-42,-38,-34]) { R(x,2,30,x,5,30,"Pine Wood Planks"); R(x,2,38,x,5,38,"Pine Wood Planks"); }
+  for (const q of [[-42,2,30],[-40,2,32],[-42,2,38],[-38,2,38],[-34,2,30],[-34,2,38]]) api.setBlock(q[0],q[1],q[2],"Chest");
+  api.setBlock(-32,2,32,"Furnace"); api.setBlock(-32,3,32,"Glow Lamp"); R(-30,1,32,-27,1,36,"Packed Snow");
+  for (const x of [-44,-30]) for (let z = 34; z <= 36; z++) for (let y = 2; y <= 4; y++) api.setBlock(x,y,z,"Air");
+  R(-44,1,34,-30,1,34,"Stone"); R(-44,1,36,-30,1,36,"Stone"); for (let x = -44; x <= -30; x += 2) { api.setBlock(x,1,34,"Maple Wood Planks"); api.setBlock(x,1,36,"Maple Wood Planks"); }
+}
+function ruin(x1, z1, x2, z2) {
+  R(x1,1,z1,x2,1,z2,"Smooth Stone");
+  for (let y = 2; y <= 5; y++) for (let x = x1; x <= x2; x++) for (let z = z1; z <= z2; z++) {
+    if (x != x1 && x != x2 && z != z1 && z != z2) continue;
+    if ((x * 7 + z * 11 + y * 3) % 7 == 0 || (z == z2 && x > x1+2 && x < x2-2)) continue;
+    api.setBlock(x,y,z,"Darkstone Bricks");
+  }
+  api.setBlock(x1+5,2,z1+5,"Loot Chest"); api.setBlock(x1+6,2,z1+6,"Carved Pumpkin"); api.setBlock(x2,2,z1+8,"Torch"); api.setBlock(x1+2,2,z1+2,"Furnace");
+}
+function mountain() {
+  for (let x = -20; x <= 20; x++) for (let z = -48; z <= -40; z++) { const h = 4 + Math.abs(x % 7) + (z == -48 ? 2 : 0); B(x,1,z,x,h,z,"Diorite"); api.setBlock(x,h+1,z,"Snow"); }
+  B(-2,1,-40,2,3,-40,"Air"); B(-1,2,-44,1,3,-40,"Air"); B(-2,1,-44,2,1,-40,"Packed Snow"); api.setBlock(-3,2,-39,"Torch"); api.setBlock(3,2,-39,"Torch"); api.setBlock(0,2,-44,"Loot Chest");
+}
+function keep(x1, z1, x2, z2) {
+  shell(x1,z1,x2,z2,"Darkstone Bricks","Maple Wood Planks","Stone Bricks","S",5,"Ice Bricks"); furnish(x1,z1,x2,z2,"Purple Wool");
+  for (let x = x1; x <= x2; x += 2) { api.setBlock(x,8,z1,"Stone Bricks"); api.setBlock(x,8,z2,"Stone Bricks"); }
+  for (const x of [x1,x2]) for (const z of [z1,z2]) { R(x,2,z,x,9,z,"Darkstone Bricks"); api.setBlock(x,10,z,"Lantern"); }
+  api.setBlock(Math.round((x1+x2)/2),6,z2,"Block of Gold");
+}
+for (const s of STORES) job(s.x1-3,s.z1-3,s.x2+3,s.z2+3,() => buildStore(s));
+job(-10,-10,10,10,() => {
+  for (let y = 2; y <= 8; y++) api.setBlock(0,y,0,"Pine Log");
+  for (let y = 6; y <= 9; y++) { const r = y == 9 ? 0 : 2; for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) if (dx != 0 || dz != 0 || y > 8) api.setBlock(dx,y,dz,"Pine Leaves"); }
+  for (const q of [[2,5,0],[-2,6,1],[1,7,-2],[-1,8,2],[2,8,0]]) api.setBlock(q[0],q[1],q[2],q[1] % 2 ? "Red Wool" : "Block of Gold");
+  api.setBlock(0,10,0,"Lantern"); snowman(7,7); snowman(-7,-7); lamp(-5,0); lamp(5,0); api.setBlock(-3,2,3,"Standing Noticeboard"); stall(-5,5,"Red Wool"); stall(5,-5,"Green Wool");
+});
+job(-8,-20,8,-8,() => { stall(-4,-14,"Blue Wool"); stall(4,-14,"Red Wool"); stall(0,-17,"Green Wool"); api.setBlock(0,2,-16,"Standing Noticeboard"); for (const x of [-6,6]) lamp(x,-11); });
+job(-47,27,47,40,station);
+job(-47,25,-27,43,warehouse);
+const HOUSES = [[28,-32,38,-22,"Pine Wood Planks","Red Wool"],[-38,-32,-28,-22,"Stone Bricks","Green Wool"],[-42,12,-32,22,"Pine Wood Planks","Blue Wool"]];
+for (const h of HOUSES) job(h[0]-3,h[1]-3,h[2]+3,h[3]+3,() => house(h[0],h[1],h[2],h[3],h[4],"Maple Wood Planks",h[4],"S",h[5]));
+job(25,13,41,29,() => keep(28,16,38,26));
+job(34,-46,47,-31,() => tower(38,-42,44,-36));
+job(-48,-41,-36,-25,() => ruin(-47,-38,-39,-28));
+job(-23,-48,23,-37,mountain);
+job(25,-12,47,16,() => bridge(36,-10,14));
+const PINES = [[-30,-20],[-36,-16],[-42,-10],[-30,-4],[-38,4],[-46,24],[-28,18],[-24,-28],[-18,-34],[24,-28],[38,-18],[40,20],[24,20],[-46,4],[-46,20],[44,-20],[44,24],[-24,38],[20,40]];
+for (let i = 0; i < PINES.length; i++) { const p = PINES[i]; job(p[0]-3,p[1]-3,p[0]+3,p[1]+3,() => pine(p[0],p[1],i)); }
+for (const p of [[10,2],[-6,2],[2,12],[-6,-12],[2,-20],[-6,16],[12,28],[-12,28],[24,0],[-24,0]]) job(p[0]-1,p[1]-1,p[0]+1,p[1]+1,() => lamp(p[0],p[1]));
 function emitter(x, y, z, w, h, d, rate, tex, c1, c2, grav, blend) {
-  const id = api.attemptCreateMeshEntity("ParticleEmitter", { texture: tex, minLifeTime: 2.5, maxLifeTime: 5, minEmitPower: 0.3, maxEmitPower: 1.2, minSize: 0.2, maxSize: 0.5, gravity: grav, velocityGradients: [{ timeFraction: 0, factor: 1, factor2: 1 }], colorGradients: [{ timeFraction: 0, minColor: c1, maxColor: c2 }], blendMode: blend || 1, height: h, width: w, depth: d, emitRate: rate, dir1: [-1, 0, -1], dir2: [1, 1, 1] });
-  if (id != null) api.setPosition(id, x, y, z);
+  const id = api.attemptCreateMeshEntity("ParticleEmitter", { texture: tex, minLifeTime: 2.5, maxLifeTime: 5, minEmitPower: 0.3, maxEmitPower: 1.2, minSize: 0.2, maxSize: 0.5, gravity: grav, velocityGradients: [{ timeFraction: 0, factor: 1, factor2: 1 }], colorGradients: [{ timeFraction: 0, minColor: c1, maxColor: c2 }], blendMode: blend || 1, height: h, width: w, depth: d, emitRate: rate, dir1: [-1,0,-1], dir2: [1,1,1], hideDist: 75 });
+  if (id != null) api.setPosition(id,x,y,z);
   return id;
 }
 function addEnt(x, y, z, make, setup) { const e = { x, y, z, make, setup, done: false, tries: 0 }; ENT.push(e); return e; }
-function interact(id, prompt) { api.setTargetedPlayerSettingForEveryone(id, "canAttack", false, true); api.setTargetedPlayerSettingForEveryone(id, "interactable", true, true); api.setTargetedPlayerSettingForEveryone(id, "interactionPrompt", prompt, true); }
+function interact(id, prompt) { api.setTargetedPlayerSettingForEveryone(id,"canAttack",false,true); api.setTargetedPlayerSettingForEveryone(id,"interactable",true,true); api.setTargetedPlayerSettingForEveryone(id,"interactionPrompt",prompt,true); }
 for (const s of STORES) {
-  addEnt(s.counter[0] + 0.5, 3, s.counter[2] + 0.5, () => api.attemptCreateMeshEntity("Box", { width: 1.2, height: 0.8, depth: 0.8, diffuseColor: [220, 180, 80] }, s.name + " Checkout"), (id) => { if (s === STORES[0]) { s.checkout = id; interact(id, "Open store menu"); } });
-  addEnt(s.door[0] + 0.5, 5, s.door[2], () => api.attemptCreateMeshEntity("Box", { width: 3, height: 0.8, depth: 0.2, emissiveColor: [220, 60, 60] }, s.name));
-  addEnt(s.fire[0], 3.6, s.fire[2], () => emitter(s.fire[0], 3.6, s.fire[2], 1, 1.4, 1, 8, "drift", [255,80,0,1], [255,220,120,1], [0,2,0]));
-  addEnt(s.fire[0], 3, s.fire[2], () => api.attemptCreateAudioEntity(s.fire[0], 3, s.fire[2], "fireCrackle", 0.5, { refDistance: 6, maxHearDist: 22 }));
+  addEnt(s.counter[0]+0.5,3,s.counter[2]+0.5,() => api.attemptCreateMeshEntity("Box",{ width: 1.2, height: 0.8, depth: 0.8, diffuseColor: [220,180,80] },s.name+" Checkout"),id => { if (s === STORES[0]) { s.checkout = id; interact(id,"Open store menu"); } });
+  addEnt(s.door[0]+0.5,5,s.door[2],() => api.attemptCreateMeshEntity("Box",{ width: 3, height: 0.8, depth: 0.2, diffuseColor: s.sign, emissiveColor: s.sign },s.name+" Sign"),id => SIGNS.push({ id, color: s.sign }));
+  addEnt(s.fire[0],3.6,s.fire[2],() => emitter(s.fire[0],3.6,s.fire[2],1,1.4,1,8,"drift",[255,80,0,1],[255,220,120,1],[0,2,0]));
+  addEnt(s.fire[0],3,s.fire[2],() => api.attemptCreateAudioEntity(s.fire[0],3,s.fire[2],"fireCrackle",0.5,{ refDistance: 6, maxHearDist: 22 }));
 }
-addEnt(0, 10, 0, () => emitter(0, 10, 0, 5, 5, 5, 14, "glint", [255,80,120,1], [120,255,200,1], [0,0.4,0], 2));
-for (const d of [[-32,2,8],[-38,2,16]]) addEnt(d[0], d[1], d[2], () => api.attemptSpawnMob("Deer", d[0], d[1], d[2], { name: "Vale Deer" }));
+addEnt(0,10,0,() => emitter(0,10,0,5,5,5,14,"glint",[255,80,120,1],[120,255,200,1],[0,0.4,0],2));
+for (const d of [[-32,2,8],[-38,2,16],[40,2,-18],[-26,2,36]]) addEnt(d[0],d[1],d[2],() => api.attemptSpawnMob("Deer",d[0],d[1],d[2],{ name: "Vale Deer" }));
 function attach(n) {
   try {
-    if (n.hat) api.updateEntityNodeMeshAttachment(n.id, "HeadMesh", "Box", { width: 0.55, height: 0.25, depth: 0.55, diffuseColor: n.hat }, [0, 0.55, 0], [0, 0, 0]);
-    if (n.scarf) api.updateEntityNodeMeshAttachment(n.id, "TorsoNode", "Box", { width: 0.7, height: 0.18, depth: 0.45, diffuseColor: n.scarf }, [0, 0.35, 0], [0, 0, 0]);
-    if (n.role == "grinch") api.updateEntityNodeMeshAttachment(n.id, "HeadMesh", "Box", { width: 0.6, height: 0.3, depth: 0.6, diffuseColor: [180, 30, 40] }, [0, 0.55, 0], [0, 0, 0]);
+    if (n.hat) api.updateEntityNodeMeshAttachment(n.id,"HeadMesh","Box",{ width: 0.55, height: 0.25, depth: 0.55, diffuseColor: n.hat },[0,0.55,0],[0,0,0]);
+    if (n.scarf) api.updateEntityNodeMeshAttachment(n.id,"TorsoNode","Box",{ width: 0.7, height: 0.18, depth: 0.45, diffuseColor: n.scarf },[0,0.35,0],[0,0,0]);
+    if (n.role == "owner") api.updateEntityNodeMeshAttachment(n.id,"TorsoNode","Box",{ width: 0.65, height: 0.55, depth: 0.08, diffuseColor: STORES[n.store].sign },[0,0.1,0.35],[0,0,0]);
+    if (n.role == "grinch") {
+      api.updateEntityNodeMeshAttachment(n.id,"HeadMesh","Box",{ width: 0.6, height: 0.3, depth: 0.6, diffuseColor: [40,170,90] },[0,0.55,0],[0,0,0]);
+      api.updateEntityNodeMeshAttachment(n.id,"HeadMesh","Box",{ width: 0.45, height: 0.35, depth: 0.15, diffuseColor: [240,240,240] },[0,0.25,0.35],[0,0,0]);
+    }
     if (n.role == "krampus") {
-      api.updateEntityNodeMeshAttachment(n.id, "HeadMesh", "Box", { width: 0.9, height: 0.35, depth: 0.4, diffuseColor: [40, 35, 45] }, [0, 0.6, 0], [0, 0, 0]);
-      api.updateEntityNodeMeshAttachment(n.id, "ArmRightMesh", "BloxdBlock", { blockName: "Block of Iron", size: 0.25 }, [0, -0.5, 0], [0, 0, 0]);
+      for (const side of [-1,1]) api.updateEntityNodeMeshAttachment(n.id,"HeadMesh","Box",{ width: 0.18, height: 0.55, depth: 0.18, diffuseColor: [40,35,45] },[side*0.28,0.65,0],[0,0,side*0.35]);
+      api.updateEntityNodeMeshAttachment(n.id,"TorsoNode","BloxdBlock",{ blockName: "Block of Iron", size: 0.25 },[0,-0.5,0],[0,0,0]);
     }
   } catch (e) {}
 }
-function face(n, dx, dz) { try { api.setEntityRotation(n.id, 0, Math.atan2(dx, dz), 0); } catch (e) {} }
-function send(n, x, z, type, store) { n.dest = [x, z]; n.destType = type; if (store !== undefined) n.destStore = store; n.state = "walk"; }
+function animateSigns(now) {
+  for (let i = 0; i < SIGNS.length; i++) {
+    const s = SIGNS[i], pulse = 0.65 + 0.35 * Math.sin(now / 600 + i);
+    api.updateMeshEntity(s.id,"Box",{ width: 3, height: 0.8, depth: 0.2, diffuseColor: s.color, emissiveColor: s.color.map(v => Math.floor(v * pulse)) });
+  }
+}
+function animateNPC(n, kind) { if (!n.id) return; try { api.animateEntity(n.id,kind == "walk" ? WALK_ANIMATION : IDLE_ANIMATION,0,kind == "walk" ? 1.15 : 0.8); } catch (e) {} }
+function face(n, dx, dz) { try { api.setEntityRotation(n.id,0,Math.atan2(dx,dz),0); } catch (e) {} }
+function send(n, x, z, type, store) { n.dest = [x,z]; n.destType = type; if (store !== undefined) n.destStore = store; n.state = "walk"; animateNPC(n,"walk"); }
 function arrive(n) {
-  n.state = "idle";
-  n.timer = 2 + Math.random() * 3;
-  if (n.destType == "storeDoor") { const s = STORES[n.destStore]; send(n, s.npcSpot[0], s.npcSpot[2], "store", n.destStore); return; }
+  n.state = "idle"; n.timer = 2 + Math.random() * 3; animateNPC(n,"idle");
+  if (n.destType == "storeDoor") { const s = STORES[n.destStore]; send(n,s.npcSpot[0],s.npcSpot[2],"store",n.destStore); return; }
   if (n.destType == "storeExit") { nextNPC(n); return; }
   if (n.destType == "store") { n.state = "browse"; n.store = n.destStore; n.timer = 2 + Math.random() * 3; }
   if (n.destType == "home") n.timer = 4 + Math.random() * 4;
 }
-function sendToStore(n, i) { const s = STORES[i]; send(n, s.door[0], s.door[2] + 1, "storeDoor", i); }
-function finishCustomer(n) { const s = STORES[n.destStore]; if (s) send(n, s.door[0], s.door[2] + 1, "storeExit"); else nextNPC(n); }
+function sendToStore(n, i) { const s = STORES[i]; send(n,s.door[0],s.door[2]+1,"storeDoor",i); }
+function finishCustomer(n) { const s = STORES[n.destStore]; if (s) send(n,s.door[0],s.door[2]+1,"storeExit"); else nextNPC(n); }
 function chooseStore(n) {
   let best = 0, score = -999;
-  for (let i = 0; i < STORES.length; i++) {
-    const s = STORES[i], sc = s.rep + s.decor * 8 + s.level * 4 - s.price * 12 + Math.random() * 20;
-    if (sc > score) { score = sc; best = i; }
-  }
-  sendToStore(n, best);
+  for (let i = 0; i < STORES.length; i++) { const s = STORES[i], sc = s.rep + s.decor * 8 + s.level * 4 - s.price * 12 + Math.random() * 20; if (sc > score) { score = sc; best = i; } }
+  sendToStore(n,best);
 }
 function nextNPC(n) {
-  if (n.role == "customer") { if (Math.random() < 0.25) send(n, n.home[0], n.home[1], "home"); else chooseStore(n); return; }
-  if (n.role == "owner") { n.state = "idle"; n.timer = 4 + Math.random() * 4; return; }
-  if (n.route && n.route.length) { const r = n.route[n.routeIndex % n.route.length]; n.routeIndex++; send(n, r[0], r[1], r[2], r[2] == "store" ? 0 : undefined); return; }
-  n.state = "idle"; n.timer = 3 + Math.random() * 4;
+  if (n.role == "customer") { if (Math.random() < 0.25) send(n,n.home[0],n.home[1],"home"); else chooseStore(n); return; }
+  if (n.role == "owner") { n.ownerTrip = (n.ownerTrip || 0) + 1; if (n.ownerTrip % 2) send(n,0,-12,"market"); else sendToStore(n,n.store); return; }
+  if (n.route && n.route.length) { const r = n.route[n.routeIndex % n.route.length]; n.routeIndex++; send(n,r[0],r[1],r[2],r[2] == "store" ? 0 : undefined); return; }
+  n.state = "idle"; n.timer = 3 + Math.random() * 4; animateNPC(n,"idle");
 }
 function ensureNPC(n) {
-  if (!n.active || n.id || !api.isBlockInLoadedChunk(n.x, n.y, n.z)) return;
-  const id = api.attemptCreateMeshEntity("Person", { size: n.size || 1, pose: "standing", textures: n.textures }, n.name);
-  if (id == null) return;
-  n.id = id;
-  api.setPosition(id, n.x, n.y, n.z);
-  interact(id, n.role == "market" ? "Browse market" : n.role == "child" ? "View wishlist" : n.role == "grinch" ? "Scare Grinch" : n.role == "krampus" ? "Face Krampus" : "Talk to " + n.name);
-  api.setTargetedPlayerSettingForEveryone(id, "lockHeadToBody", true, true);
-  api.setTargetedPlayerSettingForEveryone(id, "nameColour", n.colour || "default", true);
-  attach(n);
+  if (!n.active || n.id || (n.spawnWait && api.now() < n.spawnWait) || !api.isBlockInLoadedChunk(n.x,n.y,n.z)) return;
+  const id = api.attemptCreateMeshEntity("Person",{ size: n.size || 1, pose: "standing", textures: n.textures, hideDist: 90 },n.name);
+  if (id == null) { n.spawnWait = api.now() + 2500; return; }
+  n.id = id; n.spawnWait = 0; api.setPosition(id,n.x,n.y,n.z);
+  const prompts = { market: "Browse supply market", child: "View Christmas wishlist", grinch: "Scare Grinch", krampus: "Face Krampus", owner: "Talk to store owner", guard: "Talk to guard", delivery: "Talk to delivery worker", customer: "Talk to shopper", resident: "Talk to resident" };
+  interact(id,prompts[n.role] || "Talk to "+n.name); api.setTargetedPlayerSettingForEveryone(id,"lockHeadToBody",true,true); api.setTargetedPlayerSettingForEveryone(id,"nameColour",n.colour || "default",true); attach(n); animateNPC(n,"idle");
+  if (n.role == "grinch" || n.role == "krampus") { if (n.dest || n.role == "krampus") animateNPC(n,"walk"); return; }
+  if (n.dest) { animateNPC(n,n.state == "walk" ? "walk" : "idle"); return; }
   if (n.role == "customer") chooseStore(n);
-  else if (n.route && n.route.length) { const r = n.route[0]; n.routeIndex = 1; send(n, r[0], r[1], r[2]); }
-  else if (n.role == "owner") sendToStore(n, n.store);
+  else if (n.route && n.route.length) { const r = n.route[0]; n.routeIndex = 1; send(n,r[0],r[1],r[2]); }
+  else if (n.role == "owner") sendToStore(n,n.store);
   else { n.state = "idle"; n.timer = 3 + Math.random() * 4; }
 }
-function despawnNPC(n) { if (n.id) api.deleteMeshEntity(n.id); n.id = null; n.active = false; }
+function despawnNPC(n) { if (n.id) api.deleteEntity(n.id); n.id = null; n.active = false; }
 function customerBuy(n) {
   const s = STORES[n.destStore];
   if (!s) { finishCustomer(n); return; }
   const choices = [];
   for (let i = 0; i < PRODUCTS.length; i++) { const p = PRODUCTS[i], price = Math.round(p.price * s.price); if (s.stock[p.id] > 0 && price <= n.budget && (p.cat == n.pref || Math.random() < 0.45)) choices.push(i); }
-  if (!choices.length) { const id = player(); if (id && n.destStore === 0) msg(id, "Lost sale at SPIRIT CHRISTMAS: no affordable stock.", "red"); finishCustomer(n); return; }
+  if (!choices.length) { const id = player(); if (id && n.destStore === 0 && api.now() - (n.lastLostMessage || 0) > 15000) { n.lastLostMessage = api.now(); msg(id,"Lost sale at SPIRIT CHRISTMAS: no affordable stock.","red"); } finishCustomer(n); return; }
   const i = choices[Math.floor(Math.random() * choices.length)], p = PRODUCTS[i], price = Math.round(p.price * s.price);
-  s.stock[p.id]--; s.money += price; s.revenue += price; s.rep = Math.min(100, s.rep + 0.2); n.budget -= price;
-  refreshProduct(s, i);
-  const id = player();
-  if (id && n.destStore === 0) { api.sendFlyingMiddleMessage(id, "+$" + price, 5, 1200); api.playSound(id, "cashRegister", 0.7, 1); }
+  s.stock[p.id]--; s.money += price; s.revenue += price; s.rep = Math.min(100,s.rep+0.2); n.budget -= price; n.purchases = (n.purchases || 0) + 1; refreshProduct(s,i);
+  const id = player(); if (id && n.destStore === 0) { api.sendFlyingMiddleMessage(id,"+$"+price,5,1200); api.playSound(id,"cashRegister",0.7,1); }
   finishCustomer(n);
 }
 function updateNPC(n, dt) {
   if (!n.id || !n.active) return;
-  if (n.role == "grinch") { updateGrinch(n, dt); return; }
-  if (n.role == "krampus") { updateKrampus(n, dt); return; }
+  if (n.role == "grinch") { updateGrinch(n,dt); return; }
+  if (n.role == "krampus") { updateKrampus(n,dt); return; }
   if (n.state == "walk" && n.dest) {
-    const dx = n.dest[0] - n.x, dz = n.dest[1] - n.z, d = Math.sqrt(dx * dx + dz * dz);
+    const dx = n.dest[0]-n.x, dz = n.dest[1]-n.z, d = Math.sqrt(dx*dx+dz*dz);
     if (d < 0.35) { n.x = n.dest[0]; n.z = n.dest[1]; arrive(n); }
-    else { const step = Math.min(n.speed * dt, d); n.x += dx / d * step; n.z += dz / d * step; face(n, dx, dz); }
-    api.setPosition(n.id, n.x, n.y + Math.abs(Math.sin(api.now() / 160 + n.phase)) * 0.05, n.z);
+    else { const step = Math.min(n.speed*dt,d); n.x += dx/d*step; n.z += dz/d*step; face(n,dx,dz); }
+    api.setPosition(n.id,n.x,n.y+Math.abs(Math.sin(api.now()/160+n.phase))*0.05,n.z);
   } else {
     n.timer -= dt;
-    api.setPosition(n.id, n.x, n.y, n.z);
     if (n.timer <= 0) { if (n.state == "browse" && n.role == "customer") customerBuy(n); else nextNPC(n); }
   }
 }
+
 function rivalTick() {
   for (let i = 1; i < STORES.length; i++) {
     const s = STORES[i];
@@ -335,7 +446,7 @@ function openMenu(id, page) {
   }
   if (page == "rankings") { rankings(id); buttons(id, [b("rankings:refresh","sync","Digit1","Refresh rankings"),b("back","arrow-left","Digit0","Back")]); }
   if (page == "help") {
-    panel(id, "HOW TO PLAY", ["E: checkout, market keeper, children, crates, Grinch.", "M market | O orders | U upgrades | W wishlist | H help", "Buy supplies, collect crates, restock shelves, serve customers.", "Buy and wrap both gifts, then sleep in the store bed at night.", "Grinch raids by day. Krampus is rare at night. Reach lit safe zones."]);
+    panel(id, "HOW TO PLAY", ["E: checkout, market keeper, children, crates, Grinch.", "M market | O orders | U upgrades | W wishlist | H help", "Buy supplies, collect crates, restock shelves, serve customers.", "Explore the clock tower, lake bridge, station, warehouse, keep and mountain cave.", "Buy and wrap both gifts, then sleep in the store bed at night.", "Grinch raids by day. Krampus is rare at night. Reach lit safe zones."]);
     buttons(id, [b("back", "arrow-left", "Digit0", "Back")]);
   }
 }
@@ -457,7 +568,8 @@ function stealCrate(c) {
 }
 function spawnGrinch() {
   const n = NPCS.find(n => n.role == "grinch");
-  n.active = true; n.id = null; n.x = -26; n.z = -20; n.state = "walk";
+  if (n.id) api.deleteEntity(n.id);
+  n.active = true; n.id = null; n.dest = null; n.destType = null; n.x = -26; n.z = -20; n.state = "walk";
   const roll = Math.random();
   if (roll < 0.25 && CRATES.length) { n.destType = "delivery"; send(n, CRATES[0].x, CRATES[0].z, "delivery"); }
   else { n.destStore = Math.floor(Math.random() * STORES.length); send(n, STORES[n.destStore].npcSpot[0], STORES[n.destStore].npcSpot[2], "store", n.destStore); }
@@ -466,7 +578,7 @@ function spawnGrinch() {
 }
 function scareGrinch(auto) {
   const n = NPCS.find(n => n.role == "grinch");
-  if (!n.active || !n.id) return;
+  if (!n.active || !n.id || n.state == "flee") return;
   n.state = "flee"; send(n, -26, -20, "flee");
   broadcast(auto ? "A security guard scared the Grinch away!" : "You scared the Grinch away!", "lime");
   sfx([n.x, n.y, n.z], "laugh2", 0.8); burst([n.x, n.y + 1, n.z], "greenFirecrackerLarge");
@@ -484,19 +596,20 @@ function grinchArrive(n) {
     s.money = Math.max(0, s.money - 20); s.rep = Math.max(0, s.rep - 2);
     if (n.destStore === 0) { const id = player(); if (id) msg(id, "The Grinch stole stock and $20 from your store!", "red"); }
   }
-  n.state = "steal"; n.timer = 3;
+  n.state = "steal"; n.timer = 3; animateNPC(n,"idle");
 }
 function updateGrinch(n, dt) {
   if (n.state == "steal") { n.timer -= dt; if (n.timer <= 0) { n.state = "flee"; send(n, -26, -20, "flee"); } return; }
   if (!n.dest) return;
   const dx = n.dest[0] - n.x, dz = n.dest[1] - n.z, d = Math.sqrt(dx * dx + dz * dz);
-  if (d < 0.5) { if (n.state == "flee") grinchArrive(n); else grinchArrive(n); return; }
+  if (d < 0.5) { grinchArrive(n); return; }
   const step = Math.min(n.speed * dt, d); n.x += dx / d * step; n.z += dz / d * step; face(n, dx, dz);
   api.setPosition(n.id, n.x, n.y + Math.abs(Math.sin(api.now() / 120)) * 0.08, n.z);
 }
 function spawnKrampus() {
   const n = NPCS.find(n => n.role == "krampus");
-  n.active = true; n.id = null; n.x = -36; n.z = -34; n.state = "chase";
+  if (n.id) api.deleteEntity(n.id);
+  n.active = true; n.id = null; n.dest = null; n.x = -36; n.z = -34; n.state = "chase";
   W.krampusTimer = 30;
   broadcast("Krampus is in the town. Reach a lit store or a guard's safe zone!", "red");
   sfx([n.x, n.y, n.z], "horrorMaleDrone", 1);
@@ -595,7 +708,7 @@ function objective() {
 }
 function startIntro(id) {
   P(id).intro = { t: 0, n: 0 };
-  const lines = ["Welcome to SPIRIT CHRISTMAS.", "Earn money, order supplies, and keep your store open.", "The Grinch and Krampus are real. Be careful at night.", "Buy wrapped gifts for Mia and Leo before Christmas morning."];
+  const lines = ["Welcome to SPIRIT CHRISTMAS. Explore the shops, houses, clock tower and frozen lake.", "Earn money, order supplies, and meet the townsfolk on their daily routines.", "The Grinch and Krampus are real. Be careful at night.", "Buy wrapped gifts for Mia and Leo before Christmas morning."];
   P(id).introLines = lines;
   api.setClientOption(id, "gameCamera", { mode: "path", keyframes: [
     { timeMs: 0, position: [0,42,62], lookAt: [0,6,0] },
@@ -632,7 +745,7 @@ onPlayerJoin = (id) => {
   p.menu = null; p.intro = null;
   api.setClientOptions(id, { canChange: false, music: W.phase == "day" ? "Adigold - Frozen Skies" : "snowflake-Ethereal-Space", musicVolumeLevel: 0.5 });
   quick(id);
-  api.setPosition(id, -15, 3, 0);
+  api.setPosition(id, SPAWN[0], SPAWN[1], SPAWN[2]);
   api.setCameraDirection(id, [0, -0.2, -1]);
   msg(id, "Welcome to SPIRIT CHRISTMAS!", "#9fd8ff");
   if (!W.introShown && !W.ended) { W.introShown = true; startIntro(id); } else msg(id, "Objective: " + objective(), "white");
@@ -643,7 +756,7 @@ onPlayerDamagingMob = () => "preventDamage";
 onPlayerChangeBlock = () => "preventChange";
 onPlayerAltAction = (id, x, y, z, block, target) => {
   const p = P(id), now = api.now();
-  if (now - p.lastAct < 500) return;
+  if (now - p.lastAct < 800) return;
   if (target != null) {
     const n = NPCS.find(n => n.id === target);
     if (n) {
@@ -652,7 +765,8 @@ onPlayerAltAction = (id, x, y, z, block, target) => {
       if (n.role == "child") { openMenu(id, "wishlist"); return; }
       if (n.role == "grinch") { const guards = NPCS.filter(g => g.role == "guard" && g.id).length, chance = 0.25 + STORES[0].security * 0.15 + guards * 0.2; if (Math.random() < chance) scareGrinch(false); else msg(id, "The Grinch slipped away. Upgrade security or bring a guard nearby.", "red"); return; }
       if (n.role == "krampus") { msg(id, "You cannot fight Krampus. Reach a lit store or a guard's safe zone!", "red"); return; }
-      say(id, n.name, n.role == "owner" ? "My store is competing with yours. Keep up!" : n.role == "guard" ? "Stay near lit stores at night. I will watch the plaza." : n.role == "delivery" ? "Crates must be collected before they can be restocked." : n.role == "child" ? "I have a wishlist!" : "Merry Christmas!");
+      const lines = { owner: "My store is competing with yours. Keep up!", guard: "Stay near lit stores at night. I will watch the plaza.", delivery: "Crates must be collected before they can be restocked.", customer: "I found something festive for my family.", resident: "The lake bridge and clock tower are worth exploring.", child: "I have a wishlist!" };
+      say(id,n.name,lines[n.role] || "Merry Christmas!");
       try { api.animateEntity(target, "head_wave", 0, 1); } catch (e) {}
       return;
     }
@@ -695,7 +809,7 @@ tick = (ms) => {
         if (t > 16000) endIntro(id);
       }
       const pos = api.getPosition(id);
-      if (pos[1] < -5) api.forceRespawn(id, [-15, 3, 0]);
+      if (pos[1] < -5) api.forceRespawn(id, SPAWN);
     }
   }
   if (!W.ended) {
@@ -709,9 +823,9 @@ tick = (ms) => {
   for (const n of NPCS) ensureNPC(n);
   for (const c of CRATES) ensureCrate(c);
   accNPC += ms;
-  if (accNPC >= 100) { for (const n of NPCS) updateNPC(n, 0.1); for (const v of [...VEHICLES]) updateVehicle(v, 0.1); accNPC = 0; }
+  if (accNPC >= 100) { const dt = accNPC / 1000; for (const n of NPCS) updateNPC(n,dt); for (const v of [...VEHICLES]) updateVehicle(v,dt); accNPC = 0; }
   accAI += ms;
   if (accAI >= 5000) { rivalTick(); accAI = 0; }
   accEvent += ms;
-  if (accEvent >= 1000) { eventTick(now); hudTick(now); accEvent = 0; }
+  if (accEvent >= 1000) { animateSigns(now); eventTick(now); hudTick(now); accEvent = 0; }
 };
